@@ -52,7 +52,7 @@ int main(void) {
     return 1;
   }
 
-  texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888,2000
+  texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888,
                               SDL_TEXTUREACCESS_STREAMING, WINDOW_WIDTH,
                               WINDOW_HEIGHT);
   if (texture == NULL) {
@@ -66,19 +66,20 @@ int main(void) {
     SDL_Delay(DELAY);
     SDL_Event event;
 
+    // It will be good the rendering of the map happen before any input.
+    rendering(0x00FF08FF);
+
     while (SDL_PollEvent(&event)) {
       if (event.type == SDL_EVENT_QUIT) {
         run = false;
       }
     }
 
-    rendering(0x00FF08FF);
+    SDL_UpdateTexture(texture, NULL, pixels, WINDOW_WIDTH * sizeof(uint32_t)); // Upload the pixel array INTO the texture
 
-    SDL_UpdateTexture(texture, NULL, pixels, WINDOW_WIDTH * sizeof(uint32_t));
-
-    SDL_RenderClear(renderer);
-    SDL_RenderTexture(renderer, texture, NULL, NULL);
-    SDL_RenderPresent(renderer);
+    SDL_RenderClear(renderer); // Clear last render(framebuffer)
+    SDL_RenderTexture(renderer, texture, NULL, NULL); // Rrender new texture(copy the texture)
+    SDL_RenderPresent(renderer); // Show new render(swaping the old framebuffer with new one)
   }
 
   // Clean up
