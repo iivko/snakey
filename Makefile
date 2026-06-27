@@ -10,7 +10,7 @@ SOURCES := $(wildcard *.c)
 
 
 build:
-	gcc main.c -o $(EXECUTABLE) \
+	gcc  $(SOURCES) -o $(EXECUTABLE) \
     -Isdl3/include \
     sdl3/lib/libSDL3.a \
     $(shell PKG_CONFIG_PATH=vendor/sdl3/lib/pkgconfig pkg-config --static --libs sdl3 2>/dev/null || echo "-lm -ldl -lpthread -lrt")
@@ -19,7 +19,7 @@ format:
 	clang-format -i $(SOURCES)
 
 lint:
-	clang-tidy $(SOURCES) -- $(CFLAGS)
+	clang-tidy $(SOURCES) -header-filter=.* -- $(CFLAGS)
 
 check: format lint
 
