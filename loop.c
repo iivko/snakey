@@ -10,6 +10,7 @@ bool run;
 bool has_game_started;
 
 int direction;
+int last_direction;
 
 void loop(void) {
   int init_failed = initialize_sdl();
@@ -21,6 +22,7 @@ void loop(void) {
   run = true;
   has_game_started = false;
   direction = random_int(1, 4);
+  last_direction = direction;
 
   while (run) {
     SDL_Delay(DELAY);
@@ -45,23 +47,35 @@ void loop(void) {
             // Problem with longer key press the snake goooooooooooooooooooooeeeeeeeeeeeeeeeeeeeeeeeeeesssssssssssssss
           switch (event.key.scancode) {
           case SDL_SCANCODE_W:
-            direction = UP;
-            snake_game_logic(&snake, direction);
+            if (last_direction != DOWN) {
+                direction = UP;
+                last_direction = UP;
+                snake_game_logic(&snake, direction);
+            }
             break;
 
           case SDL_SCANCODE_S:
-            direction = DOWN;
-            snake_game_logic(&snake, direction);
+            if (last_direction != UP) {
+                direction = DOWN;
+                last_direction = DOWN;
+                snake_game_logic(&snake, direction);
+            }
             break;
 
           case SDL_SCANCODE_D:
-            direction = RIGHT;
-            snake_game_logic(&snake, direction);
+            if (last_direction != LEFT) {
+                direction = RIGHT;
+                last_direction = RIGHT;
+                snake_game_logic(&snake, direction);
+            }
             break;
 
           case SDL_SCANCODE_A:
-            direction = LEFT;
-            snake_game_logic(&snake, direction);
+            if (last_direction != RIGHT) {
+                direction = LEFT;
+                last_direction = LEFT;
+                snake_game_logic(&snake, direction);
+            }
             break;
 
           default:

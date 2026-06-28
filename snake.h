@@ -24,6 +24,7 @@ enum Direction {
 };
 
 extern int direction;
+extern int last_direction;
 
 typedef struct {
   int width, height, x_pos, y_pos;
