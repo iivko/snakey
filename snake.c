@@ -83,3 +83,71 @@ bool check_spawn_point(int x, int y) {
 
   return true;
 }
+
+int snake_game_logic(Snake *s, int dir) {
+  /*
+
+  This can be easen up with Linked Lists, but because I'm too lazy, I won't be
+  doing that.
+
+  */
+
+  SnakeBody *head = &s->body[HEAD];
+
+  for (int body_part = s->length - 1; body_part > 0; body_part--) {
+    SnakeBody *current = &s->body[body_part];
+    SnakeBody *next = &s->body[body_part - 1];
+
+    current->x_pos = next->x_pos;
+    current->y_pos = next->y_pos;
+  }
+
+  int next_pos;
+  if (dir == UP) { // blah blah logic
+    next_pos = head->y_pos - 1;
+
+    if (next_pos > Y_GRID - 1)
+      return 1;
+    for (int body_part = 1; body_part < s->length; body_part++) {
+      if (next_pos == s->body[body_part].y_pos)
+        return 1;
+    }
+
+    head->y_pos = next_pos;
+  } else if (dir == DOWN) {
+    next_pos = head->y_pos + 1;
+
+    if (next_pos < 0)
+      return 1;
+    for (int body_part = 1; body_part < s->length; body_part++) {
+      if (next_pos == s->body[body_part].y_pos)
+        return 1;
+    }
+
+    head->y_pos = next_pos;
+  } else if (dir == RIGHT) {
+    next_pos = head->x_pos + 1;
+
+    if (next_pos > X_GRID - 1)
+      return 1;
+    for (int body_part = 1; body_part < s->length; body_part++) {
+      if (next_pos == s->body[body_part].x_pos)
+        return 1;
+    }
+
+    head->x_pos = next_pos;
+  } else if (dir == LEFT) {
+    next_pos = head->x_pos - 1;
+
+    if (next_pos < 0)
+      return 1;
+    for (int body_part = 1; body_part < s->length; body_part++) {
+      if (next_pos == s->body[body_part].x_pos)
+        return 1;
+    }
+
+    head->x_pos = next_pos;
+  }
+
+  return 0;
+}

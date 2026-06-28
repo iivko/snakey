@@ -7,6 +7,9 @@
 #include <SDL3/SDL.h>
 
 bool run;
+bool has_game_started;
+
+int direction;
 
 void loop(void) {
   int init_failed = initialize_sdl();
@@ -16,6 +19,9 @@ void loop(void) {
   Snake snake = init_snake();
 
   run = true;
+  has_game_started = false;
+  direction = random_int(1, 4);
+
   while (run) {
     SDL_Delay(DELAY);
     SDL_Event event;
@@ -23,9 +29,45 @@ void loop(void) {
     // It will be good the rendering of the map happen before any input.
     rendering(0x00FF08FF);
 
+    if (has_game_started) {
+      snake_game_logic(&snake, direction);
+    }
+
     while (SDL_PollEvent(&event)) {
       if (event.type == SDL_EVENT_QUIT) {
         run = false;
+        has_game_started = false;
+      } else if (event.type == SDL_EVENT_KEY_DOWN) {
+        if (event.key.scancode == SDL_SCANCODE_SPACE) {
+          has_game_started = true;
+        } 
+        else if (has_game_started && event.type == SDL_EVENT_KEY_DOWN) {
+            // Problem with longer key press the snake goooooooooooooooooooooeeeeeeeeeeeeeeeeeeeeeeeeeesssssssssssssss
+          switch (event.key.scancode) {
+          case SDL_SCANCODE_W:
+            direction = UP;
+            snake_game_logic(&snake, direction);
+            break;
+
+          case SDL_SCANCODE_S:
+            direction = DOWN;
+            snake_game_logic(&snake, direction);
+            break;
+
+          case SDL_SCANCODE_D:
+            direction = RIGHT;
+            snake_game_logic(&snake, direction);
+            break;
+
+          case SDL_SCANCODE_A:
+            direction = LEFT;
+            snake_game_logic(&snake, direction);
+            break;
+
+          default:
+            break;
+          }
+        }
       }
     }
 

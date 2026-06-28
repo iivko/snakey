@@ -8,7 +8,6 @@
 
 #include <SDL3/SDL.h>
 
-
 int main(void) {
   srand(time(NULL));
   loop();
