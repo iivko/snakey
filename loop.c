@@ -13,6 +13,8 @@ void loop(void) {
   if (init_failed)
     return;
 
+  Snake snake = init_snake();
+
   run = true;
   while (run) {
     SDL_Delay(DELAY);
@@ -21,26 +23,13 @@ void loop(void) {
     // It will be good the rendering of the map happen before any input.
     rendering(0x00FF08FF);
 
-    // 0xF01111FF
-    SnakeBody s = {.width = CELL_SIZE,
-                   .height = CELL_SIZE,
-                   .x_pos = 20,
-                   .y_pos = 15,
-                   .color = 0xF01111FF};
-
-    int position = (s.y_pos * CELL_SIZE) * WINDOW_WIDTH + (s.x_pos * CELL_SIZE);
-    for (int i = 0; i < s.height; i++) {
-      for (int j = 0; j < s.width; j++) {
-
-        buffer[position + (i * WINDOW_WIDTH) + j] = s.color;
-      }
-    }
-
     while (SDL_PollEvent(&event)) {
       if (event.type == SDL_EVENT_QUIT) {
         run = false;
       }
     }
+
+    snake_rendering(&snake);
 
     update_framebuffer(renderer, texture);
   }

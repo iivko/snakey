@@ -15,7 +15,10 @@
 
 #define X_GRID (WINDOW_WIDTH / CELL_SIZE)  // 1200 / 20 = 60
 #define Y_GRID (WINDOW_HEIGHT / CELL_SIZE) // 800 / 20 = 40
+#define GRID (X_GRID * Y_GRID)
 
 #define DELAY 16 // 16 ms because 1000 ms / 60 fps ≈ 16.67
+
+int random_int(int lower_bound, int upper_bound);
 
 #endif

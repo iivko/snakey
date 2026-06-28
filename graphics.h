@@ -2,6 +2,7 @@
 #define GRAPHICS_H
 
 #include "config.h"
+#include "snake.h"
 
 #include <SDL3/SDL.h>
 
@@ -16,6 +17,7 @@ int initialize_sdl(void);
 void rendering(uint32_t color);
 void update_framebuffer(SDL_Renderer *rnd, SDL_Texture *ter);
 void cleanup(SDL_Window *win, SDL_Renderer *rnd, SDL_Texture *ter);
+void snake_rendering(const Snake *s);
 
 
 #endif

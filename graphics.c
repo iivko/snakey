@@ -1,5 +1,6 @@
 #include "graphics.h"
 #include "config.h"
+#include "snake.h"
 
 #include <SDL3/SDL.h>
 
@@ -64,4 +65,17 @@ void cleanup(SDL_Window *win, SDL_Renderer *rnd, SDL_Texture *ter) {
   SDL_DestroyRenderer(rnd);
   SDL_DestroyWindow(win);
   SDL_Quit();
+}
+
+void snake_rendering(const Snake *s) {
+  for (int part = 0; part < s->length; part++) {
+
+    int position = (s->body[part].y_pos * CELL_SIZE) * WINDOW_WIDTH + (s->body[part].x_pos * CELL_SIZE);
+    for (int i = 0; i < s->body[part].height; i++) {
+      for (int j = 0; j < s->body[part].width; j++) {
+
+        buffer[position + (i * WINDOW_WIDTH) + j] = s->body[part].color;
+      }
+    }
+  }
 }

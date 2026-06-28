@@ -2,20 +2,36 @@
 #define SNAKE_H
 
 #include <stdint.h>
+#include <stdbool.h>
+
+#include "config.h"
+
+#define MAX_SCORE (GRID - 1)
+
+#define PRIME_COLOR 0xF01111FF
+#define SNAKE_SIZE CELL_SIZE
+
+#define STARTING_LENGTH 3
+#define STARTING_SCORE 0
+
 
 typedef struct {
   int width, height, x_pos, y_pos;
   uint32_t color;
 } SnakeBody;
 
-struct Snake {
+typedef struct {
   int length, score;
-  SnakeBody body[]; // Max body
-};
+  SnakeBody body[MAX_SCORE];
+} Snake;
 
-struct Apple {
+typedef struct {
   int width, height, x_pos, y_pos;
   uint32_t color;
-};
+} Apple;
+
+Snake init_snake(void);
+
+bool check_spawn_point(int x, int y);
 
 #endif
