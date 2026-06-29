@@ -44,5 +44,6 @@ Snake init_snake(void);
 
 bool check_spawn_point(int x, int y);
 int snake_game_logic(Snake *s, int dir);
+void reset_game(Snake *s);
 
 #endif

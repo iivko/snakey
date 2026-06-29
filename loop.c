@@ -31,7 +31,10 @@ void loop(void) {
     rendering(0x00FF08FF);
 
     if (is_game_started) {
-      snake_game_logic(&snake, direction);
+      if (snake_game_logic(&snake, direction) == 1) {
+        reset_game(&snake);
+        is_game_started = false;
+      }
     }
 
     while (SDL_PollEvent(&event)) {
@@ -60,7 +63,10 @@ void loop(void) {
               if (direction != DOWN && last_key_down != SDL_SCANCODE_W) {
                   last_key_down = SDL_SCANCODE_W;
                   direction = UP;
-                  snake_game_logic(&snake, direction);
+                  if (snake_game_logic(&snake, direction) == 1) {
+                    reset_game(&snake);
+                    is_game_started = false;
+                  }
                 }
               break;
           
@@ -68,7 +74,10 @@ void loop(void) {
               if (direction != UP && last_key_down != SDL_SCANCODE_S) {
                   last_key_down = SDL_SCANCODE_S;
                   direction = DOWN;
-                  snake_game_logic(&snake, direction);
+                  if (snake_game_logic(&snake, direction) == 1) {
+                    reset_game(&snake);
+                    is_game_started = false;
+                  }
                 }
               break;
           
@@ -76,7 +85,10 @@ void loop(void) {
                 if (direction != LEFT && last_key_down != SDL_SCANCODE_D) {
                   last_key_down = SDL_SCANCODE_D;
                   direction = RIGHT;
-                  snake_game_logic(&snake, direction);
+                  if (snake_game_logic(&snake, direction) == 1) {
+                    reset_game(&snake);
+                    is_game_started = false;
+                  }
                 }
               break;
           
@@ -84,7 +96,10 @@ void loop(void) {
               if (direction != RIGHT && last_key_down != SDL_SCANCODE_A) {
                   last_key_down = SDL_SCANCODE_A;
                   direction = LEFT;
-                  snake_game_logic(&snake, direction);
+                  if (snake_game_logic(&snake, direction) == 1) {
+                    reset_game(&snake);
+                    is_game_started = false;
+                  }
                 }
               break;
           

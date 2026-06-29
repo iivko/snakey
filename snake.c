@@ -142,3 +142,82 @@ int snake_game_logic(Snake *s, int dir) {
 
   return 0;
 }
+
+void reset_game(Snake *s) {
+  /*
+    hahaha this is the shitiest code ive writen
+  */
+  s->score = 0;
+
+  for (int i = (*s).length - 1; i > 0; i--) {
+    s->body[i] = (SnakeBody){0};
+  }
+  s->length = STARTING_LENGTH;
+
+  while (true) {
+    int x = random_int(0, X_GRID - 1);
+    int y = random_int(0, Y_GRID - 1);
+
+    // Check if spawn point is okay
+    if (!check_spawn_point(x, y)) {
+      continue;
+    }
+
+    // body creation
+    SnakeBody part;
+    int direction = random_int(1, 4);
+    for (int i = 0; i < STARTING_LENGTH; i++) {
+      if (i == 0) {
+        part = (SnakeBody){.width = CELL_SIZE,
+                           .height = CELL_SIZE,
+                           .x_pos = x,
+                           .y_pos = y,
+                           .color = 0xF01111FF};
+      } else {
+
+        switch (direction) {
+        case 1:
+          part = (SnakeBody){.width = CELL_SIZE,
+                             .height = CELL_SIZE,
+                             .x_pos = x - i,
+                             .y_pos = y,
+                             .color = 0xF01111FF};
+          break;
+        case 2:
+          part = (SnakeBody){.width = CELL_SIZE,
+                             .height = CELL_SIZE,
+                             .x_pos = x + i,
+                             .y_pos = y,
+                             .color = 0xF01111FF};
+          break;
+        case 3:
+          part = (SnakeBody){.width = CELL_SIZE,
+                             .height = CELL_SIZE,
+                             .x_pos = x,
+                             .y_pos = y - i,
+                             .color = 0xF01111FF};
+          break;
+        case 4:
+          part = (SnakeBody){.width = CELL_SIZE,
+                             .height = CELL_SIZE,
+                             .x_pos = x,
+                             .y_pos = y + i,
+                             .color = 0xF01111FF};
+          break;
+        default:
+          part = (SnakeBody){.width = CELL_SIZE,
+                             .height = CELL_SIZE,
+                             .x_pos = x + i,
+                             .y_pos = y,
+                             .color = 0xF01111FF};
+          break;
+        }
+      }
+
+      s->body[i] = part;
+    }
+
+    break;
+  }
+
+}
