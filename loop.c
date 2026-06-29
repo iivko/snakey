@@ -47,6 +47,10 @@ void loop(void) {
         */
 
         if (event.key.scancode == SDL_SCANCODE_SPACE) {
+          if (is_game_started) {
+            is_game_started = false;
+            break;
+          }
           is_game_started = true;
         }
         else if (is_game_started) {
