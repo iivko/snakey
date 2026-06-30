@@ -1,6 +1,7 @@
 #include <stdbool.h>
 
 #include "config.h"
+#include "loop.h"
 #include "graphics.h"
 #include "snake.h"
 
@@ -10,7 +11,10 @@ bool run;
 bool is_game_started;
 
 int direction;
+int next_direction;
 int last_key_down;
+
+Uint64 last_move_time;
 
 void loop(void) {
   int init_failed = initialize_sdl();
@@ -23,6 +27,7 @@ void loop(void) {
   is_game_started = false;
   direction = random_int(1, 4);
 
+  last_move_time = SDL_GetTicks();
   while (run) {
     SDL_Delay(DELAY);
     SDL_Event event;
@@ -30,11 +35,17 @@ void loop(void) {
     // It will be good the rendering of the map happen before any input.
     rendering(0x00FF08FF);
 
-    if (is_game_started) {
-      if (snake_game_logic(&snake, direction) == 1) {
-        reset_game(&snake);
-        is_game_started = false;
+    if (is_game_started && SDL_GetTicks() - last_move_time >= MOVE_INTERVAL_MS) {
+      if (next_direction != direction) {
+        direction = next_direction;
       }
+
+      if (snake_game_logic(&snake, direction) == 1) {
+          reset_game(&snake);
+          is_game_started = false;
+          direction = random_int(1, 4);
+      }
+      last_move_time = SDL_GetTicks();
     }
 
     while (SDL_PollEvent(&event)) {
@@ -52,9 +63,11 @@ void loop(void) {
         if (event.key.scancode == SDL_SCANCODE_SPACE) {
           if (is_game_started) {
             is_game_started = false;
+            last_key_down = SDL_SCANCODE_SPACE;
             break;
           }
           is_game_started = true;
+          last_key_down = SDL_SCANCODE_SPACE;
         }
         else if (is_game_started) {
 
@@ -62,44 +75,28 @@ void loop(void) {
             case SDL_SCANCODE_W:
               if (direction != DOWN && last_key_down != SDL_SCANCODE_W) {
                   last_key_down = SDL_SCANCODE_W;
-                  direction = UP;
-                  if (snake_game_logic(&snake, direction) == 1) {
-                    reset_game(&snake);
-                    is_game_started = false;
-                  }
+                  next_direction = UP;
                 }
               break;
           
             case SDL_SCANCODE_S:
               if (direction != UP && last_key_down != SDL_SCANCODE_S) {
                   last_key_down = SDL_SCANCODE_S;
-                  direction = DOWN;
-                  if (snake_game_logic(&snake, direction) == 1) {
-                    reset_game(&snake);
-                    is_game_started = false;
-                  }
+                  next_direction = DOWN;
                 }
               break;
           
             case SDL_SCANCODE_D:
                 if (direction != LEFT && last_key_down != SDL_SCANCODE_D) {
                   last_key_down = SDL_SCANCODE_D;
-                  direction = RIGHT;
-                  if (snake_game_logic(&snake, direction) == 1) {
-                    reset_game(&snake);
-                    is_game_started = false;
-                  }
+                  next_direction = RIGHT;
                 }
               break;
           
             case SDL_SCANCODE_A:
               if (direction != RIGHT && last_key_down != SDL_SCANCODE_A) {
                   last_key_down = SDL_SCANCODE_A;
-                  direction = LEFT;
-                  if (snake_game_logic(&snake, direction) == 1) {
-                    reset_game(&snake);
-                    is_game_started = false;
-                  }
+                  next_direction = LEFT;
                 }
               break;
           
