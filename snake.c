@@ -84,7 +84,7 @@ bool check_spawn_point(int x, int y) {
   return true;
 }
 
-int snake_game_logic(Snake *s, int dir) {
+int snake_game_logic(Snake *s, int dir, Apple *food) {
   /*
 
   This can be easen up with Linked Lists, but because I'm too lazy, I won't be doing that.
@@ -104,40 +104,79 @@ int snake_game_logic(Snake *s, int dir) {
   int next_pos;
   if (dir == UP) { // blah blah logic
     next_pos = head->y_pos - 1;
-
     if (next_pos < 0) return 1;
-    for (int body_part = 1; body_part < s->length; body_part++) {
-      if (next_pos == s->body[body_part].y_pos) return 1;
-    }
 
     head->y_pos = next_pos;
+    for (int body_part = 1; body_part < s->length; body_part++) {
+      if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) return 1;
+    }
+
   } else if (dir == DOWN) {
     next_pos = head->y_pos + 1;
-
     if (next_pos > Y_GRID - 1) return 1;
-    for (int body_part = 1; body_part < s->length; body_part++) {
-      if (next_pos == s->body[body_part].y_pos) return 1;
-    }
 
     head->y_pos = next_pos;
+    for (int body_part = 1; body_part < s->length; body_part++) {
+      if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) return 1;
+    }
+
   } else if (dir == RIGHT) {
     next_pos = head->x_pos + 1;
-
     if (next_pos > X_GRID - 1) return 1;
-    for (int body_part = 1; body_part < s->length; body_part++) {
-      if (next_pos == s->body[body_part].x_pos) return 1;
-    }
 
     head->x_pos = next_pos;
+
+    for (int body_part = 1; body_part < s->length; body_part++) {
+      if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) return 1;
+    }
+
   } else if (dir == LEFT) {
     next_pos = head->x_pos - 1;
-
     if (next_pos < 0) return 1;
-    for (int body_part = 1; body_part < s->length; body_part++) {
-      if (next_pos == s->body[body_part].x_pos) return 1;
-    }
 
     head->x_pos = next_pos;
+
+    for (int body_part = 1; body_part < s->length; body_part++) {
+      if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) return 1;
+    }
+    
+  }
+
+  if (head->x_pos == food->x_pos && head->y_pos == food->y_pos) {
+    food->color = 0x00FF08FF;
+    food->is_spawned = false;
+
+    if (dir == UP) {
+      s->body[s->length] = (SnakeBody){.width = CELL_SIZE,
+                             .height = CELL_SIZE,
+                             .x_pos = s->body[s->length - 1].x_pos,
+                             .y_pos = s->body[s->length - 1].y_pos - 1,
+                             .color = 0xF01111FF};
+    }
+    else if (dir == DOWN) {
+      s->body[s->length] = (SnakeBody){.width = CELL_SIZE,
+                             .height = CELL_SIZE,
+                             .x_pos = s->body[s->length - 1].x_pos,
+                             .y_pos = s->body[s->length - 1].y_pos + 1,
+                             .color = 0xF01111FF};
+    }
+    else if (dir == RIGHT) {
+      s->body[s->length] = (SnakeBody){.width = CELL_SIZE,
+                             .height = CELL_SIZE,
+                             .x_pos = s->body[s->length - 1].x_pos + 1,
+                             .y_pos = s->body[s->length - 1].y_pos,
+                             .color = 0xF01111FF};
+    }
+    else if (dir == LEFT) {
+      s->body[s->length] = (SnakeBody){.width = CELL_SIZE,
+                             .height = CELL_SIZE,
+                             .x_pos = s->body[s->length - 1].x_pos - 1,
+                             .y_pos = s->body[s->length - 1].y_pos,
+                             .color = 0xF01111FF};
+    }
+    
+    s->length++;
+    s->score++;
   }
 
   return 0;
@@ -220,4 +259,25 @@ void reset_game(Snake *s) {
     break;
   }
 
+}
+
+// Every 3 sec food object should be spawned
+// if there is 3 apples in the map we stop
+Apple spawn_food(void) {
+  int x;
+  int y;
+
+  do {
+        x = random_int(0, X_GRID - 1);
+        y = random_int(0, Y_GRID - 1);
+    } while (!check_spawn_point(x, y));
+
+  return (Apple){
+    .width = CELL_SIZE,
+    .height = CELL_SIZE,
+    .x_pos = x,
+    .y_pos = y,
+    .color = 0xFFFF00FF,
+    .is_spawned = true
+  };
 }

@@ -18,6 +18,6 @@ void rendering(uint32_t color);
 void update_framebuffer(SDL_Renderer *rnd, SDL_Texture *ter);
 void cleanup(SDL_Window *win, SDL_Renderer *rnd, SDL_Texture *ter);
 void snake_rendering(const Snake *s);
-
+void apple_rendering(const Apple *apple);
 
 #endif

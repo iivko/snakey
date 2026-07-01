@@ -12,9 +12,13 @@ bool is_game_started;
 
 int direction;
 int next_direction;
+
 int last_key_down;
 
 Uint64 last_move_time;
+
+Apple food;
+Uint64 last_spawn_food;
 
 void loop(void) {
   int init_failed = initialize_sdl();
@@ -26,8 +30,10 @@ void loop(void) {
   run = true;
   is_game_started = false;
   direction = random_int(1, 4);
-
   last_move_time = SDL_GetTicks();
+  last_spawn_food = SDL_GetTicks();
+  
+
   while (run) {
     SDL_Delay(DELAY);
     SDL_Event event;
@@ -35,12 +41,21 @@ void loop(void) {
     // It will be good the rendering of the map happen before any input.
     rendering(0x00FF08FF);
 
+    // spawn food
+    Uint64 current_time = SDL_GetTicks();
+    if (current_time - last_spawn_food >= 3000) {
+      if (!food.is_spawned) {
+        food = spawn_food();
+        last_spawn_food = current_time;
+      }
+    }
+
     if (is_game_started && SDL_GetTicks() - last_move_time >= MOVE_INTERVAL_MS) {
       if (next_direction != direction) {
         direction = next_direction;
       }
 
-      if (snake_game_logic(&snake, direction) == 1) {
+      if (snake_game_logic(&snake, direction, &food) == 1) {
           reset_game(&snake);
           is_game_started = false;
           direction = random_int(1, 4);
@@ -111,6 +126,9 @@ void loop(void) {
     }
 
     snake_rendering(&snake);
+    if (food.is_spawned) {
+      apple_rendering(&food);
+    }
 
     update_framebuffer(renderer, texture);
   }

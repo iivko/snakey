@@ -16,15 +16,6 @@
 #define STARTING_SCORE 0
 #define SPEED CELL_SIZE
 
-enum Direction {
-    UP = 1,
-    DOWN = 2,
-    RIGHT = 3,
-    LEFT = 4
-};
-
-extern int direction;
-
 typedef struct {
   int width, height, x_pos, y_pos;
   uint32_t color;
@@ -38,12 +29,23 @@ typedef struct {
 typedef struct {
   int width, height, x_pos, y_pos;
   uint32_t color;
+  bool is_spawned;
 } Apple;
+
+enum Direction {
+    UP = 1,
+    DOWN = 2,
+    RIGHT = 3,
+    LEFT = 4
+};
+
+extern int direction;
 
 Snake init_snake(void);
 
 bool check_spawn_point(int x, int y);
-int snake_game_logic(Snake *s, int dir);
+int snake_game_logic(Snake *s, int dir, Apple *food);
 void reset_game(Snake *s);
+Apple spawn_food(void);
 
 #endif

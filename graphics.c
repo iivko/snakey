@@ -48,7 +48,7 @@ void rendering(uint32_t color) {
     for (int column = 0; column < WINDOW_WIDTH; column++) {
 
       if (column % CELL_SIZE == 0 || row % CELL_SIZE == 0) {
-        buffer[row * WINDOW_WIDTH + column] = 0x000000FF;
+        buffer[row * WINDOW_WIDTH + column] = 0x000000F;
         continue;
       }
 
@@ -87,6 +87,18 @@ void snake_rendering(const Snake *s) {
 
         buffer[position + (i * WINDOW_WIDTH) + j] = s->body[part].color;
       }
+    }
+  }
+}
+
+void apple_rendering(const Apple *apple) {
+  int position = (apple->y_pos * CELL_SIZE) * WINDOW_WIDTH +
+                   (apple->x_pos * CELL_SIZE);
+
+  for (int i = 0; i < apple->height; i++) {
+    for (int j = 0; j < apple->width; j++) {
+
+      buffer[position + (i * WINDOW_WIDTH) + j] = apple->color;
     }
   }
 }
