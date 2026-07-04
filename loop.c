@@ -10,6 +10,8 @@
 bool run;
 bool is_game_started;
 
+bool is_ai;
+
 int direction;
 int next_direction;
 
@@ -75,6 +77,17 @@ void loop(void) {
            
         */
 
+        if (event.key.scancode == SDL_SCANCODE_M) {
+          if (is_ai) {
+            is_ai = false;
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Player mode is activated");
+            continue;
+          }
+
+          is_ai = true;
+          SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "AI mode activated");
+        }
+
         if (event.key.scancode == SDL_SCANCODE_SPACE) {
           if (is_game_started) {
             is_game_started = false;
@@ -85,6 +98,12 @@ void loop(void) {
           last_key_down = SDL_SCANCODE_SPACE;
         }
         else if (is_game_started) {
+
+          if (is_ai) {
+            
+
+            continue;
+          }
 
             switch (event.key.scancode) {
             case SDL_SCANCODE_W:
