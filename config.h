@@ -20,5 +20,6 @@
 #define DELAY 16 // 16 ms because 1000 ms / 60 fps ≈ 16.67
 
 int random_int(int lower_bound, int upper_bound);
+double rand_double(void);
 
 #endif

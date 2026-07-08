@@ -1,9 +1,11 @@
 #include <stdbool.h>
 
 #include "config.h"
+#include "snake.h"
 
 #define EPOCHS 1000
 
 
 
-void direction(int action);
+int taken_direction(int action, int dir);
+

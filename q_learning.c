@@ -1,4 +1,5 @@
 #include "config.h"
+#include "snake.h"
 #include "q_learning.h"
 
 
@@ -38,9 +39,8 @@
 */
 
 // danger straight, danger right, danger left         (3 bits)
-// moving up, moving down, moving left, moving right  (4 bits, one-hot direction)
-// food up, food down, food left, food right          (4 bits)
-#define N_STATES (1 << 11) // shifts the bit 1 left by 11 positions, giving 2048 (2^11).
+// food straight, food right, food left               (3 bits)
+#define N_STATES (1 << 6) // shifts the bit 1 left by 6 positions, giving 64 (2^6).
 
 #define N_ACTIONS 3 // We have 3 actions (turn-left / go-straight / turn-right), thats how we prevent the illegal 180° reversal.
 
@@ -60,7 +60,7 @@
 
     Reference: https://www.geeksforgeeks.org/machine-learning/q-learning-in-python/
 */
-float q_table[N_STATES][N_ACTIONS] = {.0}; //  fills with 0.0f
+float q_table[N_STATES][N_ACTIONS] = {0}; //  fills with 0
 
 
 // 2. Hyperparameters
@@ -68,15 +68,43 @@ float q_table[N_STATES][N_ACTIONS] = {.0}; //  fills with 0.0f
     learning_rate (α): How much new info overrides old info.
     discount_factor (γ): How much future rewards are valued.
     exploration_prob (ε): Probability of taking a random action.
-    epochs: Number of training episodes.
 */
 
 float learning_rate = 0.1;
 float discount_factor = 0.9;
 float exploration_prob = 0.5; // starts higher to explore more.
 
-int fire = -100; // The agent made a mistake(died)
-int reward_goal = 100; // The agent eat an apple
-int reward_step = -1; // Every step the agent takes
+float fire = -100.0f; // The agent made a mistake(died)
+float reward_goal = 100.0f; // The agent eat an apple
+float reward_step = -1.0f; // Every step the agent takes
 
 
+
+static const int clockwise_dir[5][3] = {
+    { 0, 0, 0 },   // row 0 — unused
+    { 4, 1, 3 },   // row 1 = UP     (dir == 1)
+    { 3, 2, 4 },   // row 2 = DOWN   (dir == 2)
+    { 1, 3, 2 },   // row 3 = RIGHT  (dir == 3)
+    { 2, 4, 1 },   // row 4 = LEFT   (dir == 4)
+//    L, S, R   (LEFT, STRAIGHT, RIGHT)
+};
+
+struct states { // 0 = Safe, 1 = Danger
+
+    // body and wall hit will be treated as one
+    unsigned int danger_straight : 1; // with this we define bit width 2^1 = 2 possible values
+    unsigned int danger_right : 1;
+    unsigned int danger_left : 1;
+
+    unsigned int food_straight : 1;
+    unsigned int food_right : 1;
+    unsigned int food_left : 1;
+};
+
+int taken_direction(int dir, int action) {
+    return clockwise_dir[dir][action];
+
+    // if (action == 1) return dir; // straight 
+    // else if (action == 2) return (dir + 1) % 4 + 1; // right
+    // else return (dir - 1) % 4 + 1; // left
+}
