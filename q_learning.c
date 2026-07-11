@@ -79,16 +79,6 @@ float reward_goal = 100.0f; // The agent eat an apple
 float reward_step = -1.0f; // Every step the agent takes
 
 
-
-static const int clockwise_dir[5][3] = {
-    { 0, 0, 0 },   // row 0 — unused
-    { 4, 1, 3 },   // row 1 = UP     (dir == 1)
-    { 3, 2, 4 },   // row 2 = DOWN   (dir == 2)
-    { 1, 3, 2 },   // row 3 = RIGHT  (dir == 3)
-    { 2, 4, 1 },   // row 4 = LEFT   (dir == 4)
-//    L, S, R   (LEFT, STRAIGHT, RIGHT)
-};
-
 struct states { // 0 = Safe, 1 = Danger
 
     // body and wall hit will be treated as one
@@ -101,10 +91,242 @@ struct states { // 0 = Safe, 1 = Danger
     unsigned int food_left : 1;
 };
 
+
+static const int clockwise_dir[5][3] = {
+    { 0, 0, 0 },   // row 0 — unused
+    { 4, 1, 3 },   // row 1 = UP     (dir == 1)
+    { 3, 2, 4 },   // row 2 = DOWN   (dir == 2)
+    { 1, 3, 2 },   // row 3 = RIGHT  (dir == 3)
+    { 2, 4, 1 },   // row 4 = LEFT   (dir == 4)
+//    L, S, R   (LEFT, STRAIGHT, RIGHT)
+};
+
+
+struct states situation;
+
+
 int taken_direction(int dir, int action) {
     return clockwise_dir[dir][action];
 
     // if (action == 1) return dir; // straight 
     // else if (action == 2) return (dir + 1) % 4 + 1; // right
     // else return (dir - 1) % 4 + 1; // left
+}
+
+void is_danger(Snake *s, int direction) {
+    int danger[2][3]; 
+
+    // We check the CELLs positions
+    danger[0][1] = taken_direction(direction, 1); // Example: taken_direction(1, 2) -> 3(RIGHT)
+    danger[0][2] = taken_direction(direction, 2);
+    danger[0][0] = taken_direction(direction, 0);
+
+
+    SnakeBody *head = &s->body[HEAD];
+
+    for (int i = 0; i < 3; i++) {
+
+        int next_pos;
+        if (danger[0][i] == UP) {
+            next_pos = head->y_pos - 1;
+            if (next_pos < 0) {
+                danger[1][i] = 1;
+            }
+
+            head->y_pos = next_pos;
+            for (int body_part = 1; body_part < s->length; body_part++) {
+                if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
+                    danger[1][i] = 1;
+                }
+            }
+
+        } else if (danger[0][i] == DOWN) {
+            next_pos = head->y_pos + 1;
+            if (next_pos > Y_GRID - 1) {
+                danger[1][i] = 1;
+            }
+
+            head->y_pos = next_pos;
+            for (int body_part = 1; body_part < s->length; body_part++) {
+                if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
+                    danger[1][i] = 1;
+                }
+            }
+
+        } else if (danger[0][i] == RIGHT) {
+            next_pos = head->x_pos + 1;
+            if (next_pos > X_GRID - 1) {
+                danger[1][i] = 1;
+            }
+
+            head->x_pos = next_pos;
+
+            for (int body_part = 1; body_part < s->length; body_part++) {
+                if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
+                    danger[1][i] = 1;
+                }
+            }
+
+        } else if (danger[0][i] == LEFT) {
+            next_pos = head->x_pos - 1;
+            if (next_pos < 0) {
+                danger[1][i] = 1;
+            }
+
+            head->x_pos = next_pos;
+
+            for (int body_part = 1; body_part < s->length; body_part++) {
+                if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
+                    danger[1][i] = 1;
+                }
+            }
+            
+        }
+
+    }
+
+    if (danger[1][1] == 1) {
+        situation.danger_straight = 1;
+    }
+
+    if (danger[1][2] == 1) {
+        situation.danger_right = 1;
+    }
+
+    if (danger[1][0] == 1) {
+        situation.danger_left = 1;
+    }
+
+}
+
+void find_food(Snake *s, int direction, Apple *food) {
+    int head_x_pos = s->body[0].x_pos;
+    int head_y_pos = s->body[0].y_pos;
+
+    int food_x_pos = food->x_pos;
+    int food_y_pos = food->y_pos;
+
+    int food_vec[2] = {food_x_pos - head_x_pos, food_y_pos - head_y_pos};
+    
+
+
+    SnakeBody *head = &s->body[HEAD];
+    // We will be using dot product
+        if (direction == UP) {
+            
+            // Straight
+            if (dot(food_vec, (int[2]){0, -1}) > 0) {
+                situation.food_straight = 1;
+            }
+
+            // Right
+            if (dot(food_vec, (int[2]){1, 0}) > 0) {
+                situation.food_right = 1;
+            }
+
+            // Left
+            if (dot(food_vec, (int[2]){-1, 0}) > 0) {
+                situation.food_left = 1;
+            }
+
+
+        } else if (direction == DOWN) {
+
+            // Straight
+            if (dot(food_vec, (int[2]){0, 1}) > 0) {
+                situation.food_straight = 1;
+            }
+
+            // Right
+            if (dot(food_vec, (int[2]){-1, 0}) > 0) {
+                situation.food_right = 1;
+            }
+
+            // Left
+            if (dot(food_vec, (int[2]){1, 0}) > 0) {
+                situation.food_left = 1;
+            }
+
+        } else if (direction == RIGHT) {
+
+            // Straight
+            if (dot(food_vec, (int[2]){1, 0}) > 0) {
+                situation.food_straight = 1;
+            }
+
+            // Right
+            if (dot(food_vec, (int[2]){0, 1}) > 0) {
+                situation.food_right = 1;
+            }
+
+            // Left
+            if (dot(food_vec, (int[2]){0, -1}) > 0) {
+                situation.food_left = 1;
+            }
+
+        } else if (direction == LEFT) {
+
+            // Straight
+            if (dot(food_vec, (int[2]){-1, 0}) > 0) {
+                situation.food_straight = 1;
+            }
+
+            // Right
+            if (dot(food_vec, (int[2]){0, -1}) > 0) {
+                situation.food_right = 1;
+            }
+
+            // Left
+            if (dot(food_vec, (int[2]){0, 1}) > 0) {
+                situation.food_left = 1;
+            }
+            
+        }
+        else {
+            
+            // Straight
+            situation.food_straight = 0;
+
+            // Right
+            situation.food_right = 0;
+
+            // Left
+            situation.food_left = 0;
+        }
+
+}
+
+// well I think this is called state encoding, not really sure though, but
+// what it does is that it makes the 6 states that we have into an integer
+// that we can use to address our q_table
+int state_to_idx() {
+    int idx = 0;
+
+    // I should've used array inside the struct....
+    idx = (idx << 1) | situation.danger_straight;
+    idx = (idx << 1) | situation.danger_right;
+    idx = (idx << 1) | situation.danger_left;
+    idx = (idx << 1) | situation.food_straight;
+    idx = (idx << 1) | situation.food_right;
+    idx = (idx << 1) | situation.food_left;
+
+    return idx;
+}
+
+int get_state(Snake *s, int direction, Apple *food) {
+    // Reset situation
+    situation.danger_straight = 0;
+    situation.danger_right = 0;
+    situation.danger_left = 0;
+    situation.food_straight = 0;
+    situation.food_right = 0;
+    situation.food_left = 0;
+
+    // Check if there is danger in-front of it, left of it or right of it
+    is_danger(&s, direction);
+
+    // On which side of the snake head is the food closer
+    find_food(&s, direction, &food);
+
+    return state_to_idx();
 }

@@ -102,7 +102,7 @@ int snake_game_logic(Snake *s, int dir, Apple *food) {
   }
 
   int next_pos;
-  if (dir == UP) { // blah blah logic
+  if (dir == UP) {
     next_pos = head->y_pos - 1;
     if (next_pos < 0) return 1;
 
