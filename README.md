@@ -11,6 +11,24 @@ that learns to play it by itself.
 
 ---
 
+## 🤖 The AI Version
+
+This repo has an evil twin: [**PR #1 — the AI version**](https://github.com/iivko/snakey/pull/1),
+written entirely by **Claude (Fable 5)** on the `ai-impementation` branch. Same game, same
+6-bit brain — but optimized end to end:
+
+- Fixes three latent bugs (instant-death spawns, an off-grid growth segment that could
+  scribble outside the framebuffer, food spawning on top of the snake)
+- Tuned learning — `ε` decays `1.0 → 0.001`, `γ = 0.95`, exact danger bits
+- **Turbo training** (~120k steps/sec), a window-title HUD, and a Q-table that persists
+  to disk between runs
+- Trains to **~45 apples per life** (best: 178) in about a second of wall-clock time
+
+It's a draft PR **on purpose** and will never be merged — `main` stays hand-written, per
+the repo's no-AI-code rule. The two versions exist to be compared, so go compare them.
+
+---
+
 ## Screenshots
 
 | AI playing | AI chasing food |
