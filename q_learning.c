@@ -78,6 +78,10 @@ float fire = -100.0f; // The agent made a mistake(died)
 float reward_goal = 100.0f; // The agent eat an apple
 float reward_step = -1.0f; // Every step the agent takes
 
+int action;
+int current_state;
+int next_state;
+
 
 struct states { // 0 = Safe, 1 = Danger
 
@@ -114,7 +118,7 @@ int taken_direction(int dir, int action) {
 }
 
 void is_danger(Snake *s, int direction) {
-    int danger[2][3]; 
+    int danger[2][3] = {0}; 
 
     // We check the CELLs positions
     danger[0][1] = taken_direction(direction, 1); // Example: taken_direction(1, 2) -> 3(RIGHT)
@@ -133,9 +137,8 @@ void is_danger(Snake *s, int direction) {
                 danger[1][i] = 1;
             }
 
-            head->y_pos = next_pos;
             for (int body_part = 1; body_part < s->length; body_part++) {
-                if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
+                if (head->x_pos == s->body[body_part].x_pos && head->y_pos - 1 == s->body[body_part].y_pos) {
                     danger[1][i] = 1;
                 }
             }
@@ -146,9 +149,8 @@ void is_danger(Snake *s, int direction) {
                 danger[1][i] = 1;
             }
 
-            head->y_pos = next_pos;
             for (int body_part = 1; body_part < s->length; body_part++) {
-                if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
+                if (head->x_pos == s->body[body_part].x_pos && head->y_pos + 1 == s->body[body_part].y_pos) {
                     danger[1][i] = 1;
                 }
             }
@@ -159,10 +161,9 @@ void is_danger(Snake *s, int direction) {
                 danger[1][i] = 1;
             }
 
-            head->x_pos = next_pos;
 
             for (int body_part = 1; body_part < s->length; body_part++) {
-                if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
+                if (head->x_pos + 1 == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
                     danger[1][i] = 1;
                 }
             }
@@ -173,10 +174,9 @@ void is_danger(Snake *s, int direction) {
                 danger[1][i] = 1;
             }
 
-            head->x_pos = next_pos;
 
             for (int body_part = 1; body_part < s->length; body_part++) {
-                if (head->x_pos == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
+                if (head->x_pos - 1 == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
                     danger[1][i] = 1;
                 }
             }
@@ -323,10 +323,68 @@ int get_state(Snake *s, int direction, Apple *food) {
     situation.food_left = 0;
 
     // Check if there is danger in-front of it, left of it or right of it
-    is_danger(&s, direction);
+    is_danger(s, direction);
 
     // On which side of the snake head is the food closer
-    find_food(&s, direction, &food);
+    find_food(s, direction, food);
 
     return state_to_idx();
+}
+
+int argmax_float(float *array, int length) {
+    float biggest_num = array[0];
+    int biggest_num_idx = 0;
+
+    for (int i = 0; i < length; i++) {
+        if (biggest_num < array[i]) {
+            biggest_num = array[i];
+            biggest_num_idx = i;
+        }
+        continue;
+    }
+
+    return biggest_num_idx;
+}
+
+
+void q_learning(Snake *s, int direction, Apple *food) {
+    int new_direction = 0;
+    int reward = 0;
+    
+    int current_snake_score = s->score;
+    int reward_snake_score;
+
+    if (rand_double() < exploration_prob) {
+        action = random_int(0, N_ACTIONS - 1);
+    }
+    else {
+        action = argmax_float(q_table[current_state], N_ACTIONS);
+    }
+
+    // Converting action into new direction
+    new_direction = taken_direction(direction, action);
+
+    // Executing the action
+    reward_snake_score = snake_game_logic(s, new_direction, food);
+    if (reward_snake_score == 1) {
+        reward = fire;
+    }
+    else if (s->score > current_snake_score) {
+        reward = reward_goal;
+    }
+    else {
+        reward = reward_step;
+    }
+
+    next_state = get_state(s, new_direction, food);
+
+    
+    // Bellman equation
+    q_table[current_state][action] += learning_rate * (
+        reward + discount_factor * q_table[next_state][argmax_float(q_table[next_state], N_ACTIONS)]
+        - q_table[current_state][action]
+    );
+
+    current_state = next_state;
+
 }

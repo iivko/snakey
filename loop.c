@@ -4,6 +4,7 @@
 #include "loop.h"
 #include "graphics.h"
 #include "snake.h"
+#include "q_learning.h"
 
 #include <SDL3/SDL.h>
 
@@ -100,7 +101,6 @@ void loop(void) {
         else if (is_game_started) {
 
           if (is_ai) {
-            
 
             continue;
           }
