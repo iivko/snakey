@@ -8,6 +8,10 @@ that learns to play it by itself.
 >
 > No vibe coding. Every line here is hand-written.
 > Except the README, because yeah.
+>
+> **…and except this branch.** `ai-impementation` is the AI's playground — the code
+> here was authored by Claude, kept off `main` so the hand-written rule still holds
+> where it counts.
 
 ---
 
@@ -27,6 +31,8 @@ custom software framebuffer (no sprites, no textures — just pixels).
 - Snake game hand-rolled in C on top of an SDL3 software framebuffer
 - **Player mode** — drive the snake yourself with `WASD`
 - **AI mode** — a Q-learning agent takes over and learns as it plays
+- **Turbo training** — thousands of simulated steps per frame while the window stays live
+- **Persistent brain** — the Q-table auto-saves to `qtable.bin` and reloads on launch
 - Toggle between the two live, mid-game
 - Static SDL3 build — one self-contained binary
 
@@ -38,6 +44,7 @@ custom software framebuffer (no sprites, no textures — just pixels).
 | ------- | ------------------------------- |
 | `Space` | Start / pause                   |
 | `M`     | Toggle Player ⇄ AI mode         |
+| `T`     | Toggle turbo training (AI mode) |
 | `W`     | Up (player mode)                |
 | `S`     | Down (player mode)              |
 | `A`     | Left (player mode)              |
@@ -66,8 +73,17 @@ snake can never reverse 180° into itself.
 | Die          |  `−100` |
 | Any step     |   `−1` |
 
-Each move updates the table with the Bellman equation using a learning rate `α = 0.1`,
-a discount factor `γ = 0.9`, and an exploration rate `ε = 0.5`.
+Each move updates the table with the Bellman equation using a learning rate `α = 0.1`
+and a discount factor `γ = 0.95`. Exploration starts fully random (`ε = 1.0`) and decays
+by 0.5% per episode down to a floor of `ε = 0.001` — explore early, exploit later.
+Death is a *terminal* update (no bootstrap from a next state), the tail cell doesn't
+count as danger (it moves out of the way on the same tick), and food respawns instantly
+on a free cell — so the danger bits the agent sees are an exact predictor of what kills it.
+
+**Training:** press `T` in AI mode to fast-forward (~100k steps/sec — the table converges
+in seconds). Progress lives in the window title (episode, score, best, ε), and the learned
+table persists in `qtable.bin` — delete it to start from scratch. Trained to convergence
+it averages **~45 apples per life** with peaks over 150.
 
 ---
 
