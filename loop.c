@@ -54,14 +54,23 @@ void loop(void) {
     }
 
     if (is_game_started && SDL_GetTicks() - last_move_time >= MOVE_INTERVAL_MS) {
-      if (next_direction != direction) {
-        direction = next_direction;
+      if (is_ai) {
+        int died = q_learning(&snake, &direction, &food);
+        if (died == 1) {
+          reset_game(&snake);
+          direction = random_int(1, 4);
+        }
       }
+      else {
+        if (next_direction != direction) {
+          direction = next_direction;
+        }
 
-      if (snake_game_logic(&snake, direction, &food) == 1) {
+        if (snake_game_logic(&snake, direction, &food) == 1) {
           reset_game(&snake);
           is_game_started = false;
           direction = random_int(1, 4);
+        }
       }
       last_move_time = SDL_GetTicks();
     }
@@ -99,11 +108,6 @@ void loop(void) {
           last_key_down = SDL_SCANCODE_SPACE;
         }
         else if (is_game_started) {
-
-          if (is_ai) {
-
-            continue;
-          }
 
             switch (event.key.scancode) {
             case SDL_SCANCODE_W:

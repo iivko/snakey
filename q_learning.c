@@ -347,7 +347,7 @@ int argmax_float(float *array, int length) {
 }
 
 
-void q_learning(Snake *s, int direction, Apple *food) {
+int q_learning(Snake *s, int *direction, Apple *food) {
     int new_direction = 0;
     int reward = 0;
     
@@ -362,12 +362,17 @@ void q_learning(Snake *s, int direction, Apple *food) {
     }
 
     // Converting action into new direction
-    new_direction = taken_direction(direction, action);
+    new_direction = taken_direction(*direction, action);
+    *direction = new_direction;
 
     // Executing the action
     reward_snake_score = snake_game_logic(s, new_direction, food);
     if (reward_snake_score == 1) {
         reward = fire;
+        // terminal update
+        q_table[current_state][action] += learning_rate * (reward - q_table[current_state][action]);
+
+        return 1;
     }
     else if (s->score > current_snake_score) {
         reward = reward_goal;
@@ -386,5 +391,7 @@ void q_learning(Snake *s, int direction, Apple *food) {
     );
 
     current_state = next_state;
+
+    return 0;
 
 }

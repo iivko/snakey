@@ -16,6 +16,6 @@ void find_food(Snake *s, int direction, Apple *food);
 int state_to_idx();
 int get_state(Snake *s, int direction, Apple *food);
 int argmax_float(float *array, int length);
-void q_learning(Snake *s, int direction, Apple *food);
+int q_learning(Snake *s, int *direction, Apple *food);
 
 #endif
