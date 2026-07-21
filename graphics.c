@@ -48,7 +48,7 @@ void rendering(uint32_t color) {
     for (int column = 0; column < WINDOW_WIDTH; column++) {
 
       if (column % CELL_SIZE == 0 || row % CELL_SIZE == 0) {
-        buffer[row * WINDOW_WIDTH + column] = 0x000000F;
+        buffer[row * WINDOW_WIDTH + column] = 0x000000FF;
         continue;
       }
 

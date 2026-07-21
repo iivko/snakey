@@ -39,13 +39,14 @@ enum Direction {
     LEFT = 4
 };
 
-extern int direction;
+// Per-direction cell deltas, indexed by enum Direction (index 0 unused).
+// Screen coordinates: y grows downward, so UP is -y.
+extern const int DIR_DX[5];
+extern const int DIR_DY[5];
 
-Snake init_snake(void);
-
-bool check_spawn_point(int x, int y);
+Snake init_snake(int *direction);
+void reset_game(Snake *s, int *direction);
 int snake_game_logic(Snake *s, int dir, Apple *food);
-void reset_game(Snake *s);
-Apple spawn_food(void);
+Apple spawn_food(const Snake *s);
 
 #endif

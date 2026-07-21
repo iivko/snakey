@@ -425,3 +425,6 @@ MigrationBackup/
 .ionide/
 
 # End of https://www.toptal.com/developers/gitignore/api/vs,linux,c
+
+# Learned Q-table (regenerate by training in-game)
+qtable.bin

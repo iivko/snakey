@@ -1,3 +1,6 @@
+#include <stdbool.h>
+#include <stdio.h>
+
 #include "config.h"
 #include "snake.h"
 #include "q_learning.h"
@@ -31,11 +34,11 @@
     In RL we have 2 types of tasks - Episodic tasks vs Continuing tasks
 
     1. Episodic tasks — these end. There's a natural stopping point (a terminal state / goal state), the episode finishes, and things reset to start fresh.
-    2. Continuing tasks — these don't end. They go on indefinitely with no terminal state / goal state, no reset. 
+    2. Continuing tasks — these don't end. They go on indefinitely with no terminal state / goal state, no reset.
 
     Our is Episodic, because our snake spawns, eats and dies. Then the same thing again.
 
-    More here: https://apxml.com/courses/intro-to-reinforcement-learning/chapter-1-foundations-reinforcement-learning/episodic-vs-continuing-tasks?__cf_chl_f_tk=6A11oFObYM0104D5ugx4_bQI7ACE08dwap7EFWEBR8c-1783016751-1.0.1.1-ufqapq204m7KNfxZ9it_pZdoAtTrH9QehvvKGjn6DbU
+    More here: https://apxml.com/courses/intro-to-reinforcement-learning/chapter-1-foundations-reinforcement-learning/episodic-vs-continuing-tasks
 */
 
 // danger straight, danger right, danger left         (3 bits)
@@ -48,8 +51,8 @@
 /*
     What is a Q-table?
     The Q-table is essentially a memory structure where the agent stores information about which actions yield the best rewards in each state.
-    It is a table of Q-values representing the agent's understanding of the environment. 
-    As the agent explores and learns from its interactions with the environment, it updates the Q-table. 
+    It is a table of Q-values representing the agent's understanding of the environment.
+    As the agent explores and learns from its interactions with the environment, it updates the Q-table.
     The Q-table helps the agent make informed decisions by showing which actions are likely to lead to better rewards.
 
     Structure of a Q-table:
@@ -60,7 +63,7 @@
 
     Reference: https://www.geeksforgeeks.org/machine-learning/q-learning-in-python/
 */
-float q_table[N_STATES][N_ACTIONS] = {0}; //  fills with 0
+static float q_table[N_STATES][N_ACTIONS]; // zero-initialized
 
 
 // 2. Hyperparameters
@@ -70,17 +73,21 @@ float q_table[N_STATES][N_ACTIONS] = {0}; //  fills with 0
     exploration_prob (ε): Probability of taking a random action.
 */
 
-float learning_rate = 0.1;
-float discount_factor = 0.9;
-float exploration_prob = 0.5; // starts higher to explore more.
+static const float learning_rate = 0.1f;
+static const float discount_factor = 0.95f;
 
-float fire = -100.0f; // The agent made a mistake(died)
-float reward_goal = 100.0f; // The agent eat an apple
-float reward_step = -1.0f; // Every step the agent takes
+// ε-greedy exploration: start fully random, shrink a little after every
+// episode, and never drop below the floor so the agent keeps probing.
+#define EPSILON_START 1.0f
+#define EPSILON_DECAY 0.995f
+#define EPSILON_MIN 0.001f
 
-int action;
-int current_state;
-int next_state;
+float exploration_prob = EPSILON_START;
+int q_episodes = 0;
+
+static const float fire = -100.0f;        // The agent made a mistake(died)
+static const float reward_goal = 100.0f;  // The agent eat an apple
+static const float reward_step = -1.0f;   // Every step the agent takes
 
 
 struct states { // 0 = Safe, 1 = Danger
@@ -95,6 +102,8 @@ struct states { // 0 = Safe, 1 = Danger
     unsigned int food_left : 1;
 };
 
+static struct states situation;
+
 
 static const int clockwise_dir[5][3] = {
     { 0, 0, 0 },   // row 0 — unused
@@ -106,200 +115,71 @@ static const int clockwise_dir[5][3] = {
 };
 
 
-struct states situation;
-
-
 int taken_direction(int dir, int action) {
     return clockwise_dir[dir][action];
-
-    // if (action == 1) return dir; // straight 
-    // else if (action == 2) return (dir + 1) % 4 + 1; // right
-    // else return (dir - 1) % 4 + 1; // left
 }
 
-void is_danger(Snake *s, int direction) {
-    int danger[2][3] = {0}; 
+// A cell kills the snake if it's off the grid or covered by the body.
+// The tail tip does NOT count: it vacates its cell on the same tick the
+// head would arrive. (When the snake has just eaten, the duplicated tail
+// segment keeps that cell marked as blocked — see the growth code in
+// snake.c — so this stays exact in every case.)
+static bool cell_is_deadly(Snake *s, int x, int y) {
+    if (x < 0 || x > X_GRID - 1 || y < 0 || y > Y_GRID - 1) {
+        return true;
+    }
 
-    // We check the CELLs positions
-    danger[0][1] = taken_direction(direction, 1); // Example: taken_direction(1, 2) -> 3(RIGHT)
-    danger[0][2] = taken_direction(direction, 2);
-    danger[0][0] = taken_direction(direction, 0);
-
-
-    SnakeBody *head = &s->body[HEAD];
-
-    for (int i = 0; i < 3; i++) {
-
-        int next_pos;
-        if (danger[0][i] == UP) {
-            next_pos = head->y_pos - 1;
-            if (next_pos < 0) {
-                danger[1][i] = 1;
-            }
-
-            for (int body_part = 1; body_part < s->length; body_part++) {
-                if (head->x_pos == s->body[body_part].x_pos && head->y_pos - 1 == s->body[body_part].y_pos) {
-                    danger[1][i] = 1;
-                }
-            }
-
-        } else if (danger[0][i] == DOWN) {
-            next_pos = head->y_pos + 1;
-            if (next_pos > Y_GRID - 1) {
-                danger[1][i] = 1;
-            }
-
-            for (int body_part = 1; body_part < s->length; body_part++) {
-                if (head->x_pos == s->body[body_part].x_pos && head->y_pos + 1 == s->body[body_part].y_pos) {
-                    danger[1][i] = 1;
-                }
-            }
-
-        } else if (danger[0][i] == RIGHT) {
-            next_pos = head->x_pos + 1;
-            if (next_pos > X_GRID - 1) {
-                danger[1][i] = 1;
-            }
-
-
-            for (int body_part = 1; body_part < s->length; body_part++) {
-                if (head->x_pos + 1 == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
-                    danger[1][i] = 1;
-                }
-            }
-
-        } else if (danger[0][i] == LEFT) {
-            next_pos = head->x_pos - 1;
-            if (next_pos < 0) {
-                danger[1][i] = 1;
-            }
-
-
-            for (int body_part = 1; body_part < s->length; body_part++) {
-                if (head->x_pos - 1 == s->body[body_part].x_pos && head->y_pos == s->body[body_part].y_pos) {
-                    danger[1][i] = 1;
-                }
-            }
-            
+    for (int i = 1; i < s->length - 1; i++) {
+        if (x == s->body[i].x_pos && y == s->body[i].y_pos) {
+            return true;
         }
-
     }
 
-    if (danger[1][1] == 1) {
-        situation.danger_straight = 1;
-    }
-
-    if (danger[1][2] == 1) {
-        situation.danger_right = 1;
-    }
-
-    if (danger[1][0] == 1) {
-        situation.danger_left = 1;
-    }
-
+    return false;
 }
 
-void find_food(Snake *s, int direction, Apple *food) {
-    int head_x_pos = s->body[0].x_pos;
-    int head_y_pos = s->body[0].y_pos;
-
-    int food_x_pos = food->x_pos;
-    int food_y_pos = food->y_pos;
-
-    int food_vec[2] = {food_x_pos - head_x_pos, food_y_pos - head_y_pos};
-    
-
-
+static void is_danger(Snake *s, int direction) {
     SnakeBody *head = &s->body[HEAD];
-    // We will be using dot product
-        if (direction == UP) {
-            
-            // Straight
-            if (dot(food_vec, (int[2]){0, -1}) > 0) {
-                situation.food_straight = 1;
-            }
 
-            // Right
-            if (dot(food_vec, (int[2]){1, 0}) > 0) {
-                situation.food_right = 1;
-            }
+    for (int action = 0; action < N_ACTIONS; action++) {
+        int dir = taken_direction(direction, action);
+        bool deadly = cell_is_deadly(s, head->x_pos + DIR_DX[dir],
+                                        head->y_pos + DIR_DY[dir]);
 
-            // Left
-            if (dot(food_vec, (int[2]){-1, 0}) > 0) {
-                situation.food_left = 1;
-            }
-
-
-        } else if (direction == DOWN) {
-
-            // Straight
-            if (dot(food_vec, (int[2]){0, 1}) > 0) {
-                situation.food_straight = 1;
-            }
-
-            // Right
-            if (dot(food_vec, (int[2]){-1, 0}) > 0) {
-                situation.food_right = 1;
-            }
-
-            // Left
-            if (dot(food_vec, (int[2]){1, 0}) > 0) {
-                situation.food_left = 1;
-            }
-
-        } else if (direction == RIGHT) {
-
-            // Straight
-            if (dot(food_vec, (int[2]){1, 0}) > 0) {
-                situation.food_straight = 1;
-            }
-
-            // Right
-            if (dot(food_vec, (int[2]){0, 1}) > 0) {
-                situation.food_right = 1;
-            }
-
-            // Left
-            if (dot(food_vec, (int[2]){0, -1}) > 0) {
-                situation.food_left = 1;
-            }
-
-        } else if (direction == LEFT) {
-
-            // Straight
-            if (dot(food_vec, (int[2]){-1, 0}) > 0) {
-                situation.food_straight = 1;
-            }
-
-            // Right
-            if (dot(food_vec, (int[2]){0, -1}) > 0) {
-                situation.food_right = 1;
-            }
-
-            // Left
-            if (dot(food_vec, (int[2]){0, 1}) > 0) {
-                situation.food_left = 1;
-            }
-            
+        switch (action) {
+        case 0: situation.danger_left = deadly; break;
+        case 1: situation.danger_straight = deadly; break;
+        case 2: situation.danger_right = deadly; break;
         }
-        else {
-            
-            // Straight
-            situation.food_straight = 0;
+    }
+}
 
-            // Right
-            situation.food_right = 0;
+// Which side of the head the food is on, relative to the direction of
+// travel. Diagonal food sets two bits (e.g. ahead-right = straight + right).
+static void find_food(Snake *s, int direction, Apple *food) {
+    if (!food->is_spawned) {
+        return; // no food on the board -> all three bits stay 0
+    }
 
-            // Left
-            situation.food_left = 0;
-        }
+    int fx = food->x_pos - s->body[HEAD].x_pos;
+    int fy = food->y_pos - s->body[HEAD].y_pos;
 
+    int dx = DIR_DX[direction];
+    int dy = DIR_DY[direction];
+
+    // We will be using dot product: forward is (dx, dy); with y growing
+    // downward the snake's right-hand side is (-dy, dx) and its left is
+    // (dy, -dx). A positive dot product means the food has a component on
+    // that side.
+    situation.food_straight = fx * dx + fy * dy > 0;
+    situation.food_right    = fx * -dy + fy * dx > 0;
+    situation.food_left     = fx * dy + fy * -dx > 0;
 }
 
 // well I think this is called state encoding, not really sure though, but
 // what it does is that it makes the 6 states that we have into an integer
 // that we can use to address our q_table
-int state_to_idx() {
+static int state_to_idx(void) {
     int idx = 0;
 
     // I should've used array inside the struct....
@@ -331,67 +211,108 @@ int get_state(Snake *s, int direction, Apple *food) {
     return state_to_idx();
 }
 
-int argmax_float(float *array, int length) {
-    float biggest_num = array[0];
-    int biggest_num_idx = 0;
+// argmax with uniform random tie-breaking (reservoir sampling), so a fresh
+// all-zero table doesn't permanently favor turning left.
+static int argmax_float(const float *array, int length) {
+    int best = 0;
+    int ties = 1;
 
-    for (int i = 0; i < length; i++) {
-        if (biggest_num < array[i]) {
-            biggest_num = array[i];
-            biggest_num_idx = i;
+    for (int i = 1; i < length; i++) {
+        if (array[i] > array[best]) {
+            best = i;
+            ties = 1;
+        } else if (array[i] == array[best]) {
+            ties++;
+            if (random_int(1, ties) == 1) {
+                best = i;
+            }
         }
-        continue;
     }
 
-    return biggest_num_idx;
+    return best;
 }
 
-
 int q_learning(Snake *s, int *direction, Apple *food) {
-    int new_direction = 0;
-    int reward = 0;
-    
-    int current_snake_score = s->score;
-    int reward_snake_score;
+    // 1. Observe the current state FRESH every tick. Resets, mode switches
+    //    and food respawns are all picked up automatically this way — no
+    //    stale carried-over state.
+    int state = get_state(s, *direction, food);
 
+    // 2. ε-greedy action selection
+    int action;
     if (rand_double() < exploration_prob) {
         action = random_int(0, N_ACTIONS - 1);
-    }
-    else {
-        action = argmax_float(q_table[current_state], N_ACTIONS);
+    } else {
+        action = argmax_float(q_table[state], N_ACTIONS);
     }
 
-    // Converting action into new direction
-    new_direction = taken_direction(*direction, action);
+    // 3. Execute the action (and hand the taken direction back to the loop)
+    int new_direction = taken_direction(*direction, action);
     *direction = new_direction;
 
-    // Executing the action
-    reward_snake_score = snake_game_logic(s, new_direction, food);
-    if (reward_snake_score == 1) {
-        reward = fire;
-        // terminal update
-        q_table[current_state][action] += learning_rate * (reward - q_table[current_state][action]);
+    int score_before = s->score;
+    int died = snake_game_logic(s, new_direction, food);
+
+    // 4. Learn from what happened
+    if (died == 1) {
+        // Terminal update: there is no next state after a crash, so no
+        // discounted bootstrap term — just the penalty.
+        q_table[state][action] += learning_rate * (fire - q_table[state][action]);
+
+        q_episodes++;
+        exploration_prob *= EPSILON_DECAY;
+        if (exploration_prob < EPSILON_MIN) {
+            exploration_prob = EPSILON_MIN;
+        }
 
         return 1;
     }
-    else if (s->score > current_snake_score) {
-        reward = reward_goal;
-    }
-    else {
-        reward = reward_step;
-    }
 
-    next_state = get_state(s, new_direction, food);
+    float reward = s->score > score_before ? reward_goal : reward_step;
+    int next_state = get_state(s, new_direction, food);
 
-    
     // Bellman equation
-    q_table[current_state][action] += learning_rate * (
+    q_table[state][action] += learning_rate * (
         reward + discount_factor * q_table[next_state][argmax_float(q_table[next_state], N_ACTIONS)]
-        - q_table[current_state][action]
+        - q_table[state][action]
     );
 
-    current_state = next_state;
-
     return 0;
+}
 
+void save_q_table(const char *path) {
+    FILE *f = fopen(path, "wb");
+    if (f == NULL) {
+        return;
+    }
+
+    fwrite(q_table, sizeof(q_table), 1, f);
+    fwrite(&exploration_prob, sizeof(exploration_prob), 1, f);
+    fwrite(&q_episodes, sizeof(q_episodes), 1, f);
+    fclose(f);
+}
+
+int load_q_table(const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) {
+        return 0;
+    }
+
+    int ok = fread(q_table, sizeof(q_table), 1, f) == 1 &&
+             fread(&exploration_prob, sizeof(exploration_prob), 1, f) == 1 &&
+             fread(&q_episodes, sizeof(q_episodes), 1, f) == 1;
+    fclose(f);
+
+    if (!ok) {
+        // corrupt / truncated file: start over from a blank slate
+        for (int st = 0; st < N_STATES; st++) {
+            for (int a = 0; a < N_ACTIONS; a++) {
+                q_table[st][a] = 0.0f;
+            }
+        }
+        exploration_prob = EPSILON_START;
+        q_episodes = 0;
+    }
+
+    return ok;
 }
